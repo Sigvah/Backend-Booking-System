@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Species, searchSpecies, spriteFallbackUrl, spriteUrl } from "../data";
+import { useRegulation } from "../regulation";
 
 interface Props {
   selected: Species;
@@ -11,8 +12,9 @@ export function SpeciesSelect({ selected, onSelect }: Props) {
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
+  const { regulation } = useRegulation();
 
-  const results = open ? searchSpecies(query) : [];
+  const results = open ? searchSpecies(query, 12, regulation) : [];
 
   useEffect(() => {
     const onClickOutside = (e: MouseEvent) => {

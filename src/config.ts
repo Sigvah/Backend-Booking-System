@@ -4,9 +4,8 @@ import { SpeedItem, SpeedNature, SpeedSetup, Status } from "./engine/speed";
 export interface MonConfig {
   uid: number;
   speciesId: string;
-  level: number;
-  iv: number;
-  ev: number;
+  /** Speed Stat Points, 0–32. */
+  sp: number;
   nature: SpeedNature;
   stage: number;
   item: SpeedItem;
@@ -25,9 +24,7 @@ export function makeConfig(speciesId: string): MonConfig {
   return {
     uid: nextUid++,
     speciesId,
-    level: 50,
-    iv: 31,
-    ev: 252,
+    sp: 32,
     nature: "plus",
     stage: 0,
     item: "none",
@@ -42,9 +39,7 @@ export function makeConfig(speciesId: string): MonConfig {
 export function toSetup(cfg: MonConfig, species: Species): SpeedSetup {
   return {
     baseSpeed: species.baseStats.spe,
-    level: cfg.level,
-    iv: cfg.iv,
-    ev: cfg.ev,
+    sp: cfg.sp,
     nature: cfg.nature,
     stage: cfg.stage,
     item: cfg.item,
@@ -59,9 +54,8 @@ export function toSetup(cfg: MonConfig, species: Species): SpeedSetup {
 export const ITEM_OPTIONS: { value: SpeedItem; label: string }[] = [
   { value: "none", label: "No item" },
   { value: "choicescarf", label: "Choice Scarf (×1.5)" },
-  { value: "boosterenergy", label: "Booster Energy" },
   { value: "quickpowder", label: "Quick Powder (Ditto, ×2)" },
   { value: "ironball", label: "Iron Ball (×0.5)" },
   { value: "machobrace", label: "Macho Brace / Power item (×0.5)" },
-  { value: "laggingtail", label: "Lagging Tail / Full Incense (moves last)" },
+  { value: "laggingtail", label: "Full Incense (moves last)" },
 ];

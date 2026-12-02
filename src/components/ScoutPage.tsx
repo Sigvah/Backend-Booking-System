@@ -246,7 +246,7 @@ export function ScoutPage({ teams, settings, onOpenSettings }: Props) {
                         {opp.baseStats.spe <= 70 && (
                           <div
                             className="tr-floor"
-                            title="Minimum possible speed (0 IVs, minus nature — how Trick Room builds run)"
+                            title="Slowest possible speed (0 Speed points, Speed-lowering nature — how Trick Room sets are built)"
                           >
                             ▼{p.trueMin} TR floor
                           </div>
@@ -345,7 +345,7 @@ export function ScoutPage({ teams, settings, onOpenSettings }: Props) {
             <span className="cell-safe">outspeeds even Scarf</span>
             <span className="cell-scarf-risk">outspeeds unless Scarf</span>
             <span className="cell-tie">speed tie</span>
-            <span className="cell-range">depends on their EVs</span>
+            <span className="cell-range">depends on their Speed investment</span>
             <span className="cell-slower">always slower</span>
             <span>⚠ their STAB hits you super-effectively</span>
           </div>

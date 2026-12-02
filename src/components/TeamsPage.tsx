@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Species, getSpecies } from "../data";
+import { Species, getSpecies, isLegal } from "../data";
+import { MAX_SP_PER_STAT, MAX_SP_TOTAL } from "../engine/speed";
 import { calcAllStats } from "../lib/analysis";
 import { NATURES, StatKey } from "../lib/natures";
 import {
@@ -12,6 +13,7 @@ import {
   serializeTeam,
 } from "../lib/teams";
 import { ALL_MOVE_NAMES } from "../lib/warnings";
+import { useRegulation } from "../regulation";
 import { SpeciesSelect, Sprite } from "./SpeciesSelect";
 
 interface Props {
@@ -111,7 +113,7 @@ export function TeamsPage({ teams, onChange }: Props) {
           />
           <textarea
             rows={8}
-            placeholder={"Garchomp @ Choice Scarf\nAbility: Rough Skin\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Earthquake\n..."}
+            placeholder={"Garchomp @ Choice Scarf\nAbility: Rough Skin\nEVs: 32 Atk / 2 Def / 32 Spe\nJolly Nature\n- Earthquake\n..."}
             value={pasteText}
             onChange={(e) => setPasteText(e.target.value)}
           />
@@ -219,8 +221,10 @@ function MonEditor({
   const species = getSpecies(mon.speciesId);
   if (!species) return null;
   const stats = calcAllStats(mon, species);
-  const evTotal = Object.values(mon.evs).reduce((a, b) => a + b, 0);
+  const spTotal = Object.values(mon.sp).reduce((a, b) => a + b, 0);
   const set = (patch: Partial<TeamMon>) => onChange({ ...mon, ...patch });
+  const { regulation } = useRegulation();
+  const legal = isLegal(species, regulation);
 
   const changeSpecies = (s: Species) =>
     set({ speciesId: s.id, ability: s.abilities[0] ?? "" });
@@ -234,6 +238,9 @@ function MonEditor({
           <div className="mon-stats">
             {stats.hp}/{stats.atk}/{stats.def}/{stats.spa}/{stats.spd}/<b>{stats.spe} Spe</b>
           </div>
+          {!legal && (
+            <div className="illegal-note">⚠ Not legal in Reg {regulation}</div>
+          )}
         </div>
         <button className="icon-btn" title="Remove from team" onClick={onRemove}>
           ✕
@@ -268,33 +275,14 @@ function MonEditor({
             ))}
           </select>
         </label>
-        <label>
-          Level
-          <input
-            type="number"
-            min={1}
-            max={100}
-            value={mon.level}
-            onChange={(e) => set({ level: clampNum(e.target.value, 1, 100) })}
-          />
-        </label>
-        <label>
-          Speed IV
-          <input
-            type="number"
-            min={0}
-            max={31}
-            value={mon.ivs.spe}
-            onChange={(e) => set({ ivs: { ...mon.ivs, spe: clampNum(e.target.value, 0, 31) } })}
-          />
-        </label>
       </div>
 
       <div className="ev-block">
         <div className="ev-heading">
-          EVs{" "}
-          <span className={evTotal > 508 ? "ev-total over" : "ev-total"}>
-            {evTotal}/508{evTotal > 508 ? " — over the limit!" : ""}
+          Stat Points{" "}
+          <span className={spTotal > MAX_SP_TOTAL ? "ev-total over" : "ev-total"}>
+            {spTotal}/{MAX_SP_TOTAL}
+            {spTotal > MAX_SP_TOTAL ? " — over the limit!" : ""}
           </span>
         </div>
         <div className="ev-grid">
@@ -304,11 +292,10 @@ function MonEditor({
               <input
                 type="number"
                 min={0}
-                max={252}
-                step={4}
-                value={mon.evs[key]}
+                max={MAX_SP_PER_STAT}
+                value={mon.sp[key]}
                 onChange={(e) =>
-                  set({ evs: { ...mon.evs, [key]: clampNum(e.target.value, 0, 252) } })
+                  set({ sp: { ...mon.sp, [key]: clampNum(e.target.value, 0, MAX_SP_PER_STAT) } })
                 }
               />
             </label>

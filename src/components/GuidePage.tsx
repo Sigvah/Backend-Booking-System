@@ -10,6 +10,12 @@ export function GuidePage() {
             hidden — that's what the Scout tab helps you guess.
           </li>
           <li>
+            Every Pokemon is <strong>level 50</strong>. You raise its stats with{" "}
+            <strong>Stat Points</strong>: up to 32 in one stat, 66 in total, and each point adds 1
+            to that stat. A <strong>nature</strong> then raises one stat by 10% and lowers another
+            by 10%.
+          </li>
+          <li>
             Each turn everyone picks a move, then moves happen in order of{" "}
             <strong>priority first, Speed second</strong>. Higher priority always goes first no
             matter how slow; within the same priority, the faster Pokemon moves first.
@@ -37,7 +43,7 @@ export function GuidePage() {
             <tr>
               <td>☀ <strong>Sun</strong></td>
               <td>Fire moves ×1.5, Water moves ×0.5. Solar Beam skips its charge turn.</td>
-              <td><strong>Chlorophyll</strong> doubles Speed; <strong>Protosynthesis</strong> Pokemon (Flutter Mane & friends) get stronger.</td>
+              <td><strong>Chlorophyll</strong> doubles Speed (Venusaur, Whimsicott). Drought setters: Torkoal, Ninetales, Mega Charizard Y.</td>
             </tr>
             <tr>
               <td>🌧 <strong>Rain</strong></td>
@@ -94,7 +100,7 @@ export function GuidePage() {
             <em>first turn on the field</em> — that's why doubles leads love it.
           </li>
           <li>
-            It <strong>fails completely</strong> against: <strong>Armor Tail / Dazzling / Queenly
+            It <strong>fails completely</strong> against: <strong>Armor Tail / Queenly
             Majesty</strong> Pokemon and their allies (this is the Farigiraf trick — the giraffe's
             Armor Tail blocks all priority aimed at its side), anything protected by{" "}
             <strong>Psychic Terrain</strong> (if grounded), <strong>Quick Guard</strong>, and{" "}
@@ -102,7 +108,7 @@ export function GuidePage() {
           </li>
           <li>
             It <strong>deals damage but doesn't flinch</strong> Pokemon with{" "}
-            <strong>Inner Focus</strong> or holding a <strong>Covert Cloak</strong>.
+            <strong>Inner Focus</strong> (e.g. Dragonite, Kangaskhan) or <strong>Shield Dust</strong>.
           </li>
           <li>
             Other common priority moves: Extreme Speed, Aqua Jet, Sucker Punch (only works if the
@@ -128,7 +134,7 @@ export function GuidePage() {
         <ul>
           <li><strong>Burn</strong>: physical attackers do half damage + chip each turn. (But it makes <strong>Guts</strong> Pokemon stronger!)</li>
           <li><strong>Paralysis</strong>: Speed halved, 25% to skip the turn.</li>
-          <li><strong>Sleep</strong> (Spore, Hypnosis): 1–3 turns of nothing. Safety Goggles and Grass-types ignore Spore.</li>
+          <li><strong>Sleep</strong> (Spore, Hypnosis): 1–3 turns of nothing. Grass-types and Overcoat Pokemon ignore Spore.</li>
           <li><strong>Poison / Toxic</strong>: chip damage (toxic grows each turn).</li>
           <li><strong>Flinch</strong>: lose this turn only (Fake Out, Rock Slide's 30%).</li>
         </ul>
@@ -143,10 +149,8 @@ export function GuidePage() {
             <tr><td><strong>Assault Vest</strong></td><td>+50% Sp. Def, can't use status moves.</td></tr>
             <tr><td><strong>Life Orb</strong></td><td>×1.3 damage, small recoil.</td></tr>
             <tr><td><strong>Leftovers / Sitrus Berry</strong></td><td>Passive / one-time healing.</td></tr>
-            <tr><td><strong>Booster Energy</strong></td><td>Activates Protosynthesis/Quark Drive without needing sun/terrain.</td></tr>
-            <tr><td><strong>Safety Goggles</strong></td><td>Immune to Spore, Rage Powder redirection and weather chip.</td></tr>
-            <tr><td><strong>Covert Cloak</strong></td><td>Immune to the added effects of attacks — no Fake Out flinch, no Icy Wind Speed drop, no Rock Slide flinches.</td></tr>
-            <tr><td><strong>Clear Amulet</strong></td><td>Stats can't be lowered — Intimidate does nothing.</td></tr>
+            <tr><td><strong>Mental Herb</strong></td><td>Cures Taunt/Encore once — lets a Trick Room setter get its move off.</td></tr>
+            <tr><td><strong>Weakness Policy</strong></td><td>+2 Attack and Sp. Atk after taking a super-effective hit.</td></tr>
           </tbody>
         </table>
       </section>

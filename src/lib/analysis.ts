@@ -1,9 +1,11 @@
 import { Species } from "../data";
 import {
   DEFAULT_FIELD,
+  MAX_SP_PER_STAT,
   SpeedItem,
   SpeedSetup,
   calcEffectiveSpeed,
+  championsStat,
 } from "../engine/speed";
 import { StatKey, getNature, natureMod, speedNatureOf } from "./natures";
 import { TeamMon } from "./teams";
@@ -21,26 +23,18 @@ export function speedItemOf(itemName: string): SpeedItem {
   return "none";
 }
 
-/** Full stat calculation (HP uses its own formula). */
-export function calcStat(
-  stat: StatKey,
-  base: number,
-  iv: number,
-  ev: number,
-  level: number,
-  natureName: string,
-): number {
-  const core = Math.floor(((2 * base + iv + Math.floor(ev / 4)) * level) / 100);
-  if (stat === "hp") return core + level + 10;
-  const mod = natureMod(getNature(natureName), stat);
-  return Math.floor(((core + 5) * mod) / 100);
+/** Champions stat calculation: HP = base + points + 75; other stats are
+ * base + points + 20, then the nature modifier. */
+export function calcStat(stat: StatKey, base: number, sp: number, natureName: string): number {
+  if (stat === "hp") return base + sp + 75;
+  return championsStat(base, sp, natureMod(getNature(natureName), stat));
 }
 
 export function calcAllStats(mon: TeamMon, species: Species): Record<StatKey, number> {
   const keys: StatKey[] = ["hp", "atk", "def", "spa", "spd", "spe"];
   const out = {} as Record<StatKey, number>;
   for (const k of keys) {
-    out[k] = calcStat(k, species.baseStats[k], mon.ivs[k], mon.evs[k], mon.level, mon.nature);
+    out[k] = calcStat(k, species.baseStats[k], mon.sp[k], mon.nature);
   }
   return out;
 }
@@ -49,17 +43,13 @@ export function calcAllStats(mon: TeamMon, species: Species): Record<StatKey, nu
 export function monEffectiveSpeed(mon: TeamMon, species: Species): number {
   const setup: SpeedSetup = {
     baseSpeed: species.baseStats.spe,
-    level: mon.level,
-    iv: mon.ivs.spe,
-    ev: mon.evs.spe,
+    sp: mon.sp.spe,
     nature: speedNatureOf(getNature(mon.nature)),
     stage: 0,
     item: speedItemOf(mon.item),
     ability: mon.ability,
     status: "healthy",
     tailwind: false,
-    // Booster Energy Proto/Quark counts only when Speed is its highest stat;
-    // approximate with the invested spread.
     speedIsHighestStat: isSpeedHighest(mon, species),
     unburdenActive: false,
   };
@@ -81,18 +71,16 @@ export const WEATHER_SPEED_ABILITIES: Record<string, string> = {
 
 export interface OpponentSpeedProfile {
   species: Species;
-  min: number; // 0 EV, 31 IV, neutral — a typical uninvested spread
-  trueMin: number; // 0 EV, 0 IV, minus nature — the Trick Room floor
-  max: number; // 252 EV, 31 IV, +nature
+  min: number; // 0 points, neutral nature — an uninvested spread
+  trueMin: number; // 0 points, minus nature — the slowest possible (Trick Room)
+  max: number; // 32 points, +Speed nature
   scarfMax: number; // max with Choice Scarf
   doublingAbilities: string[]; // e.g. ["Swift Swim (rain)"]
 }
 
-export function opponentSpeedProfile(species: Species, level = 50): OpponentSpeedProfile {
-  const base: Omit<SpeedSetup, "ev" | "nature" | "item"> = {
+export function opponentSpeedProfile(species: Species): OpponentSpeedProfile {
+  const base: Omit<SpeedSetup, "sp" | "nature" | "item"> = {
     baseSpeed: species.baseStats.spe,
-    level,
-    iv: 31,
     stage: 0,
     ability: "",
     status: "healthy",
@@ -101,19 +89,19 @@ export function opponentSpeedProfile(species: Species, level = 50): OpponentSpee
     unburdenActive: false,
   };
   const min = calcEffectiveSpeed(
-    { ...base, ev: 0, nature: "neutral", item: "none" },
+    { ...base, sp: 0, nature: "neutral", item: "none" },
     DEFAULT_FIELD,
   );
   const trueMin = calcEffectiveSpeed(
-    { ...base, iv: 0, ev: 0, nature: "minus", item: "none" },
+    { ...base, sp: 0, nature: "minus", item: "none" },
     DEFAULT_FIELD,
   );
   const max = calcEffectiveSpeed(
-    { ...base, ev: 252, nature: "plus", item: "none" },
+    { ...base, sp: MAX_SP_PER_STAT, nature: "plus", item: "none" },
     DEFAULT_FIELD,
   );
   const scarfMax = calcEffectiveSpeed(
-    { ...base, ev: 252, nature: "plus", item: "choicescarf" },
+    { ...base, sp: MAX_SP_PER_STAT, nature: "plus", item: "choicescarf" },
     DEFAULT_FIELD,
   );
   const doublingAbilities = species.abilities

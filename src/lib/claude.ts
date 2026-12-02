@@ -47,7 +47,10 @@ export function buildPrompt(
 ): string {
   const lines: string[] = [];
 
-  lines.push(`Battle format: ${format} (Pokemon Champions ranked, level 50).`);
+  lines.push(
+    `Battle format: ${format}, Pokemon Champions Regulation M-D (level 50; stats use Stat ` +
+      `Points — max 32 per stat, 66 total — and there are no IVs or Terastallization).`,
+  );
   lines.push("");
   lines.push("## My team (full sets)");
   for (const mon of team.mons) {

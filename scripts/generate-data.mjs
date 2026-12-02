@@ -32,6 +32,19 @@ const skip = (mon) =>
 
 const toID = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
+// Pokemon Champions roster, from Showdown's `champions` mod. A species is in
+// the game when the mod doesn't mark it non-standard (Past, Future, ...).
+// Regulation M-D (VGC 2026) uses that roster with "Flat Rules", which
+// additionally ban Mythical and Restricted Legendary Pokemon.
+// Source: config/formats.ts → "[Gen 9 Champions] VGC 2026 Reg M-D".
+const championsData = await fetchTable("mods/champions/formats-data.ts", "FormatsData");
+const inChampions = (id) => {
+  const f = championsData[id];
+  return !!f && !f.isNonstandard && f.tier !== "Illegal";
+};
+const flatRulesBanned = (mon) =>
+  (mon.tags ?? []).some((t) => t === "Mythical" || t === "Restricted Legendary");
+
 const out = Object.entries(dex)
   .filter(([, mon]) => !skip(mon))
   .map(([id, mon]) => ({
@@ -45,7 +58,10 @@ const out = Object.entries(dex)
     sprite: mon.forme
       ? `${toID(mon.baseSpecies ?? mon.name)}-${toID(mon.forme)}`
       : toID(mon.name),
+    // Regulations this species is legal in (omitted when none).
+    ...(inChampions(id) && !flatRulesBanned(mon) ? { regs: ["M-D"] } : {}),
   }));
+console.log(`Reg M-D legal: ${out.filter((m) => m.regs).length} species`);
 
 const target = join(root, "src", "data", "pokedex.json");
 mkdirSync(dirname(target), { recursive: true });

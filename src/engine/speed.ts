@@ -1,6 +1,7 @@
-// Speed mechanics as used by the modern games (Gen 9 rules, which Pokemon
-// Champions' battle system is based on). The modifier chain uses the game's
-// 4096-based fixed-point math so results match the cartridge exactly.
+// Speed mechanics for Pokemon Champions. Stats use Champions' Stat Point
+// system (level 50, no IVs); the in-battle modifier chain uses the mainline
+// 4096-based fixed-point math, as Champions' battle engine does.
+// Reference: Pokemon Showdown, data/mods/champions/scripts.ts (statModify).
 
 export type Weather = "none" | "sun" | "rain" | "sand" | "snow";
 export type Terrain = "none" | "electric" | "grassy" | "misty" | "psychic";
@@ -24,9 +25,8 @@ export interface FieldState {
 
 export interface SpeedSetup {
   baseSpeed: number;
-  level: number;
-  iv: number;
-  ev: number;
+  /** Stat Points invested in Speed, 0–32. */
+  sp: number;
   nature: SpeedNature;
   stage: number; // -6..+6
   item: SpeedItem;
@@ -59,13 +59,18 @@ function chainMods(mods: number[]): number {
   return m;
 }
 
-/** The raw Speed stat: base stat, IVs, EVs, level and nature. */
+export const MAX_SP_PER_STAT = 32;
+export const MAX_SP_TOTAL = 66;
+
+/** A non-HP stat in Champions: base + Stat Points + 20, then the nature. */
+export function championsStat(base: number, sp: number, natureNum: number): number {
+  return Math.floor(((base + sp + 20) * natureNum) / 100);
+}
+
+/** The raw Speed stat from base stat, Stat Points and nature. */
 export function calcRawSpeed(setup: SpeedSetup): number {
-  const { baseSpeed, iv, ev, level, nature } = setup;
-  const pre =
-    Math.floor(((2 * baseSpeed + iv + Math.floor(ev / 4)) * level) / 100) + 5;
-  const natureNum = nature === "plus" ? 110 : nature === "minus" ? 90 : 100;
-  return Math.floor((pre * natureNum) / 100);
+  const natureNum = setup.nature === "plus" ? 110 : setup.nature === "minus" ? 90 : 100;
+  return championsStat(setup.baseSpeed, setup.sp, natureNum);
 }
 
 function stageMultiplied(stat: number, stage: number): number {

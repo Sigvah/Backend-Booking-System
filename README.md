@@ -4,6 +4,20 @@ A web app for winning team preview in **Pokemon Champions**: store your teams,
 scout the opponent's 6, get exact speed matchups instantly — and let Claude
 draft your game plan.
 
+## Pokemon Champions rules
+
+The app follows Champions' own rules, taken from Pokemon Showdown's
+Champions implementation (`data/mods/champions`):
+
+- **Regulation filter** — the header selector limits every Pokemon search to
+  **Reg M-D** (the default: the 381 species and forms in Champions, minus
+  Mythical/Restricted Pokemon under Flat Rules — currently none) or
+  **All Pokemon**. Saved Pokemon outside the chosen regulation are flagged.
+- **Stat Points, not EVs** — level 50, no IVs; up to 32 points per stat and
+  66 in total; stat = base + points + 20 (HP: base + points + 75), then nature.
+  Pastes use Showdown's Champions convention (points under `EVs:`); mainline
+  EV spreads are converted automatically.
+
 ## The workflow
 
 1. **Teams** — build your team directly in the app (pick species, item,

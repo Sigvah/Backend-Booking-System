@@ -8,12 +8,11 @@ export interface TeamMon {
   nickname?: string;
   item: string; // display name, "" = no item
   ability: string;
-  level: number;
   nature: string; // nature name, e.g. "Jolly"
-  evs: StatsTable;
-  ivs: StatsTable;
+  /** Stat Points: 0–32 per stat, 66 total. Champions has no IVs and is
+   * always level 50. */
+  sp: StatsTable;
   moves: string[];
-  teraType?: string;
 }
 
 export interface Team {
@@ -23,8 +22,40 @@ export interface Team {
   updatedAt: number;
 }
 
-export const ZERO_EVS: StatsTable = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
-export const MAX_IVS: StatsTable = { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 };
+export const ZERO_SP: StatsTable = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+
+/** Mainline EVs → Champions Stat Points. At level 50 the first point equals
+ * 4 EVs and each further point 8 EVs, so 252 EVs = 32 points exactly. */
+export function evToSp(ev: number): number {
+  return ev < 4 ? 0 : Math.min(32, Math.floor((ev - 4) / 8) + 1);
+}
+
+/** Read an "EVs:" spread. Champions exports put Stat Points there; a spread
+ * with any value above 32 or a total above 66 can only be mainline EVs, so
+ * it is converted. */
+export function spreadToSp(spread: StatsTable): StatsTable {
+  const values = Object.values(spread);
+  const isStatPoints = values.every((v) => v <= 32) && values.reduce((a, b) => a + b, 0) <= 66;
+  if (isStatPoints) return { ...spread };
+  const out = { ...ZERO_SP };
+  for (const key of Object.keys(out) as StatKey[]) out[key] = evToSp(spread[key]);
+  return out;
+}
+
+/** Shape of mons saved before the Stat Point switch. */
+type LegacyMon = TeamMon & {
+  evs?: StatsTable;
+  ivs?: StatsTable;
+  level?: number;
+  teraType?: string;
+};
+
+/** Bring a stored mon up to the current shape (older saves used EVs/IVs). */
+export function migrateMon(raw: LegacyMon): TeamMon {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { evs, ivs, level, teraType, ...rest } = raw;
+  return { ...rest, sp: rest.sp ?? spreadToSp(evs ?? ZERO_SP) };
+}
 
 const STORAGE_KEY = "csc:teams";
 const OPPONENTS_KEY = "csc:opponents";
@@ -32,7 +63,8 @@ const OPPONENTS_KEY = "csc:opponents";
 export function loadTeams(): Team[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Team[]) : [];
+    const teams = raw ? (JSON.parse(raw) as Team[]) : [];
+    return teams.map((t) => ({ ...t, mons: t.mons.map(migrateMon) }));
   } catch {
     return [];
   }
@@ -73,10 +105,8 @@ export function blankMon(speciesId: string): TeamMon {
     speciesId,
     item: "",
     ability: species?.abilities[0] ?? "",
-    level: 50,
     nature: "Serious",
-    evs: { ...ZERO_EVS },
-    ivs: { ...MAX_IVS },
+    sp: { ...ZERO_SP },
     moves: [],
   };
 }
@@ -164,10 +194,8 @@ export function parsePaste(text: string): PasteResult {
       nickname,
       item,
       ability: species.abilities[0] ?? "",
-      level: 50,
       nature: "Serious",
-      evs: { ...ZERO_EVS },
-      ivs: { ...MAX_IVS },
+      sp: { ...ZERO_SP },
       moves: [],
     };
 
@@ -176,19 +204,13 @@ export function parsePaste(text: string): PasteResult {
         if (mon.moves.length < 4) mon.moves.push(line.slice(2).trim());
       } else if (/^Ability:/i.test(line)) {
         mon.ability = line.replace(/^Ability:/i, "").trim();
-      } else if (/^Level:/i.test(line)) {
-        const lvl = parseInt(line.replace(/^Level:/i, "").trim(), 10);
-        if (!Number.isNaN(lvl)) mon.level = Math.max(1, Math.min(100, lvl));
       } else if (/^EVs:/i.test(line)) {
-        mon.evs = parseStatLine(line.replace(/^EVs:/i, ""), 0);
-      } else if (/^IVs:/i.test(line)) {
-        mon.ivs = parseStatLine(line.replace(/^IVs:/i, ""), 31);
+        mon.sp = spreadToSp(parseStatLine(line.replace(/^EVs:/i, ""), 0));
       } else if (/Nature\s*$/i.test(line)) {
         mon.nature = line.replace(/Nature\s*$/i, "").trim();
-      } else if (/^Tera Type:/i.test(line)) {
-        mon.teraType = line.replace(/^Tera Type:/i, "").trim();
       }
-      // Shiny, Happiness, Gigantamax etc. are irrelevant here — ignored.
+      // Level, IVs and Tera Type don't exist in Champions (always level 50,
+      // no IVs, no Tera); Shiny, Happiness etc. are irrelevant — all ignored.
     }
 
     mons.push(mon);
@@ -210,19 +232,13 @@ export function serializeTeam(team: Team): string {
           (mon.item ? ` @ ${mon.item}` : ""),
       );
       if (mon.ability) lines.push(`Ability: ${mon.ability}`);
-      if (mon.level !== 100) lines.push(`Level: ${mon.level}`);
-      if (mon.teraType) lines.push(`Tera Type: ${mon.teraType}`);
-      const evs = Object.entries(mon.evs)
+      // Showdown's Champions format stores Stat Points under "EVs:".
+      const sp = Object.entries(mon.sp)
         .filter(([, v]) => v > 0)
         .map(([k, v]) => `${v} ${statLabel(k as StatKey)}`)
         .join(" / ");
-      if (evs) lines.push(`EVs: ${evs}`);
+      if (sp) lines.push(`EVs: ${sp}`);
       lines.push(`${mon.nature} Nature`);
-      const ivs = Object.entries(mon.ivs)
-        .filter(([, v]) => v < 31)
-        .map(([k, v]) => `${v} ${statLabel(k as StatKey)}`)
-        .join(" / ");
-      if (ivs) lines.push(`IVs: ${ivs}`);
       for (const move of mon.moves) {
         if (move.trim()) lines.push(`- ${move}`);
       }
@@ -235,64 +251,59 @@ function statLabel(key: StatKey): string {
   return { hp: "HP", atk: "Atk", def: "Def", spa: "SpA", spd: "SpD", spe: "Spe" }[key];
 }
 
-export const SAMPLE_PASTE = `Dragapult @ Choice Specs
-Ability: Infiltrator
-Level: 50
-EVs: 252 SpA / 4 SpD / 252 Spe
-Timid Nature
-- Shadow Ball
-- Draco Meteor
-- Thunderbolt
+/** A Reg M-D-legal sample team: every species, item and move exists in
+ * Pokemon Champions, items are unique (Item Clause), and each mon uses the
+ * full 66 Stat Points. */
+export const SAMPLE_PASTE = `Incineroar @ Sitrus Berry
+Ability: Intimidate
+EVs: 32 HP / 2 Atk / 32 SpD
+Careful Nature
+- Fake Out
+- Flare Blitz
+- Darkest Lariat
+- Parting Shot
+
+Rillaboom @ Miracle Seed
+Ability: Grassy Surge
+EVs: 32 HP / 32 Atk / 2 SpD
+Adamant Nature
+- Fake Out
+- Grassy Glide
+- Wood Hammer
 - U-turn
 
 Garchomp @ Choice Scarf
 Ability: Rough Skin
-Level: 50
-EVs: 252 Atk / 4 SpD / 252 Spe
+EVs: 32 Atk / 2 Def / 32 Spe
 Jolly Nature
 - Earthquake
 - Dragon Claw
 - Rock Slide
 - Iron Head
 
-Iron Hands @ Assault Vest
-Ability: Quark Drive
-Level: 50
-EVs: 252 HP / 252 Atk / 4 SpD
-Adamant Nature
-- Drain Punch
-- Wild Charge
-- Fake Out
-- Heavy Slam
-
-Amoonguss @ Rocky Helmet
-Ability: Regenerator
-Level: 50
-EVs: 252 HP / 4 Def / 252 SpD
-Calm Nature
-IVs: 0 Atk / 0 Spe
-- Spore
-- Rage Powder
-- Pollen Puff
-- Protect
-
-Flutter Mane @ Booster Energy
-Ability: Protosynthesis
-Level: 50
-EVs: 252 SpA / 4 SpD / 252 Spe
+Dragapult @ Choice Specs
+Ability: Infiltrator
+EVs: 32 SpA / 2 SpD / 32 Spe
 Timid Nature
-- Moonblast
 - Shadow Ball
-- Dazzling Gleam
+- Draco Meteor
+- Thunderbolt
+- U-turn
+
+Pelipper @ Focus Sash
+Ability: Drizzle
+EVs: 2 HP / 32 SpA / 32 Spe
+Modest Nature
+- Hurricane
+- Weather Ball
+- Tailwind
 - Protect
 
-Ursaluna @ Flame Orb
-Ability: Guts
-Level: 50
-EVs: 252 HP / 252 Atk / 4 SpD
-Brave Nature
-IVs: 0 Spe
-- Facade
-- Headlong Rush
-- Crunch
+Farigiraf @ Mental Herb
+Ability: Armor Tail
+EVs: 32 HP / 2 Def / 32 SpA
+Quiet Nature
+- Trick Room
+- Psychic
+- Hyper Voice
 - Protect`;

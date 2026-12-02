@@ -10,9 +10,7 @@ import {
 
 const base = (overrides: Partial<SpeedSetup> = {}): SpeedSetup => ({
   baseSpeed: 100,
-  level: 50,
-  iv: 31,
-  ev: 252,
+  sp: 32,
   nature: "plus",
   stage: 0,
   item: "none",
@@ -29,26 +27,41 @@ const field = (overrides: Partial<FieldState> = {}): FieldState => ({
   ...overrides,
 });
 
-describe("calcRawSpeed", () => {
-  // Well-known competitive benchmarks.
-  it("Jolly max-speed Garchomp (base 102) is 169 at level 50", () => {
-    expect(calcRawSpeed(base({ baseSpeed: 102 }))).toBe(169);
+describe("calcRawSpeed (Champions Stat Points)", () => {
+  // Champions: (base + points + 20) × nature.
+  it("Jolly max-speed Garchomp (base 102, 32 points) is 169", () => {
+    expect(calcRawSpeed(base({ baseSpeed: 102 }))).toBe(169); // 154 × 1.1
   });
 
-  it("Jolly max-speed Garchomp is 333 at level 100", () => {
-    expect(calcRawSpeed(base({ baseSpeed: 102, level: 100 }))).toBe(333);
+  it("Jolly max-speed Dragapult (base 142) is 213", () => {
+    expect(calcRawSpeed(base({ baseSpeed: 142 }))).toBe(213); // 194 × 1.1
   });
 
-  it("Jolly max-speed Dragapult (base 142) is 213 at level 50", () => {
-    expect(calcRawSpeed(base({ baseSpeed: 142 }))).toBe(213);
+  it("neutral, no-investment base 100 is 120", () => {
+    expect(calcRawSpeed(base({ nature: "neutral", sp: 0 }))).toBe(120);
   });
 
-  it("neutral no-investment base 100 is 120 at level 50", () => {
-    expect(calcRawSpeed(base({ nature: "neutral", ev: 0 }))).toBe(120);
+  it("slowest possible base 100 (0 points, minus nature) is 108 — no IVs exist", () => {
+    expect(calcRawSpeed(base({ nature: "minus", sp: 0 }))).toBe(108); // 120 × 0.9
   });
 
-  it("minimum speed (0 IV, 0 EV, minus nature) base 100 is 94 at level 50", () => {
-    expect(calcRawSpeed(base({ nature: "minus", ev: 0, iv: 0 }))).toBe(94);
+  it("each Stat Point adds exactly 1 before the nature", () => {
+    expect(calcRawSpeed(base({ nature: "neutral", sp: 10 }))).toBe(130);
+  });
+
+  it("matches the mainline level-50 formula at the equivalent EVs for every base and point", () => {
+    // Mainline, level 50, 31 IVs: floor((2b + 31 + floor(ev/4)) / 2) + 5, then nature.
+    // One Stat Point = 4 EVs for the first point, 8 for each one after.
+    const mainline = (b: number, ev: number, natureNum: number) =>
+      Math.floor(((Math.floor(((2 * b + 31 + Math.floor(ev / 4)) * 50) / 100) + 5) * natureNum) / 100);
+    for (let b = 5; b <= 200; b++) {
+      for (let sp = 0; sp <= 32; sp++) {
+        const ev = sp === 0 ? 0 : 4 + 8 * (sp - 1);
+        for (const [nature, natureNum] of [["plus", 110], ["neutral", 100], ["minus", 90]] as const) {
+          expect(calcRawSpeed(base({ baseSpeed: b, sp, nature }))).toBe(mainline(b, ev, natureNum));
+        }
+      }
+    }
   });
 });
 

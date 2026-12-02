@@ -4,7 +4,9 @@ import { GuidePage } from "./components/GuidePage";
 import { ScoutPage } from "./components/ScoutPage";
 import { SettingsModal } from "./components/SettingsModal";
 import { TeamsPage } from "./components/TeamsPage";
+import { REGULATIONS, type RegulationId } from "./data";
 import { LlmSettings, loadSettings, saveSettings } from "./lib/claude";
+import { useRegulation } from "./regulation";
 import { Team, loadTeams, saveTeams } from "./lib/teams";
 
 type Tab = "scout" | "teams" | "calculator" | "guide";
@@ -14,6 +16,7 @@ export default function App() {
   const [teams, setTeams] = useState<Team[]>(() => loadTeams());
   const [settings, setSettings] = useState<LlmSettings>(() => loadSettings());
   const [showSettings, setShowSettings] = useState(false);
+  const { regulation, setRegulation } = useRegulation();
 
   useEffect(() => saveTeams(teams), [teams]);
 
@@ -29,9 +32,23 @@ export default function App() {
           <h1>
             <span className="accent">Champions</span> Battle Prep
           </h1>
-          <button className="icon-btn settings-btn" title="Claude settings" onClick={() => setShowSettings(true)}>
-            ⚙
-          </button>
+          <div className="header-actions">
+            <select
+              className="reg-select"
+              title="Which Pokemon to show in searches"
+              value={regulation}
+              onChange={(e) => setRegulation(e.target.value as RegulationId)}
+            >
+              {REGULATIONS.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+            <button className="icon-btn settings-btn" title="Claude settings" onClick={() => setShowSettings(true)}>
+              ⚙
+            </button>
+          </div>
         </div>
         <nav className="tabs">
           <button className={tab === "scout" ? "active" : ""} onClick={() => setTab("scout")}>

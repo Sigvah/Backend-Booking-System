@@ -1589,3 +1589,30 @@ td.cell-slower { background: rgba(232, 84, 79, 0.18); }
     flex-shrink: 0;
   }
 }
+
+/* ---- regulation filter ---- */
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.reg-select {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--text);
+  padding: 6px 10px;
+  font-size: 0.85rem;
+}
+
+.header-actions .settings-btn {
+  align-self: center;
+}
+
+.illegal-note {
+  font-size: 0.75rem;
+  color: #e8a04f;
+  margin-top: 2px;
+}

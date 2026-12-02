@@ -2,6 +2,7 @@ import { ITEM_OPTIONS, MonConfig, toSetup } from "../config";
 import { Species, speedIsHighestBaseStat } from "../data";
 import {
   FieldState,
+  MAX_SP_PER_STAT,
   activeModifiers,
   calcEffectiveSpeed,
   calcRawSpeed,
@@ -70,34 +71,13 @@ export function PokemonPanel({ config, species, field, color, onChange, onRemove
 
       <div className="controls">
         <label>
-          Level
-          <input
-            type="number"
-            min={1}
-            max={100}
-            value={config.level}
-            onChange={(e) => set({ level: clamp(+e.target.value, 1, 100) })}
-          />
-        </label>
-        <label>
-          IV
+          Speed points
           <input
             type="number"
             min={0}
-            max={31}
-            value={config.iv}
-            onChange={(e) => set({ iv: clamp(+e.target.value, 0, 31) })}
-          />
-        </label>
-        <label>
-          EV
-          <input
-            type="number"
-            min={0}
-            max={252}
-            step={4}
-            value={config.ev}
-            onChange={(e) => set({ ev: clamp(+e.target.value, 0, 252) })}
+            max={MAX_SP_PER_STAT}
+            value={config.sp}
+            onChange={(e) => set({ sp: clamp(+e.target.value, 0, MAX_SP_PER_STAT) })}
           />
         </label>
         <label>

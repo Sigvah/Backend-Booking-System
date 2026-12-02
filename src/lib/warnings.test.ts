@@ -6,7 +6,7 @@ import { computeWarnings, getMove } from "./warnings";
 const team: Team = {
   id: "t",
   name: "Sample",
-  mons: parsePaste(SAMPLE_PASTE).mons, // incl. Iron Hands (Fake Out), Amoonguss (Spore), Garchomp (EQ)
+  mons: parsePaste(SAMPLE_PASTE).mons, // incl. Incineroar + Rillaboom (Fake Out), Garchomp (EQ), Farigiraf (Trick Room)
   updatedAt: 0,
 };
 
@@ -31,7 +31,7 @@ describe("computeWarnings", () => {
     expect(w).toBeDefined();
     expect(w!.severity).toBe("danger");
     expect(w!.detail).toContain("Armor Tail");
-    expect(w!.detail).toContain("Iron Hands's Fake Out");
+    expect(w!.detail).toContain("Incineroar's Fake Out");
   });
 
   it("flags Psychic Terrain shutting off priority", () => {
@@ -55,21 +55,29 @@ describe("computeWarnings", () => {
     expect(w!.detail).toContain("Earthquake");
   });
 
-  it("flags powder immunity for Spore vs Grass-types", () => {
-    const warnings = computeWarnings(team, [opp("rillaboom")]);
+  it("flags powder immunity vs Grass-types", () => {
+    const powderTeam: Team = {
+      id: "p",
+      name: "Powder",
+      mons: parsePaste("Whimsicott @ Focus Sash\nAbility: Prankster\n- Stun Spore").mons,
+      updatedAt: 0,
+    };
+    const warnings = computeWarnings(powderTeam, [opp("rillaboom")]);
     const w = warnings.find((x) => x.title.startsWith("Powder moves fail"));
     expect(w).toBeDefined();
-    expect(w!.detail).toContain("Amoonguss's Spore");
+    expect(w!.detail).toContain("Whimsicott's Stun Spore");
   });
 
   it("raises a Trick Room alert with my available answers", () => {
-    const warnings = computeWarnings(team, [opp("hatterene"), opp("torkoal"), opp("ursaluna")]);
+    const warnings = computeWarnings(team, [opp("hatterene"), opp("torkoal")]);
     const w = warnings.find((x) => x.title.includes("Trick Room"));
     expect(w).toBeDefined();
     expect(w!.severity).toBe("danger");
     expect(w!.detail).toContain("Hatterene");
-    expect(w!.detail).toContain("Fake Out"); // Iron Hands can flinch the setter
-    expect(w!.detail).toContain("Amoonguss"); // my slowest, best under TR
+    expect(w!.detail).toContain("Fake Out"); // Incineroar/Rillaboom can flinch the setter
+    expect(w!.detail).toContain("Farigiraf has Trick Room too"); // my own TR answer
+    expect(w!.detail).toContain("Farigiraf (72)"); // my slowest: (60 + 20) × 0.9
+    expect(w!.detail).toContain("Torkoal can go as low as 36"); // no IVs: 40 × 0.9
   });
 
   it("flags weather speed combos (Drizzle + Swift Swim)", () => {

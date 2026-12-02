@@ -297,7 +297,7 @@ function checkTrickRoom(mine: MonWithSpecies[], opponents: Species[], out: Match
   const detailParts = [
     `Likely setter(s): ${setterNames}.`,
     `Under Trick Room the SLOWEST Pokemon moves first — your speed advantage flips into a liability.`,
-    `TR builds run 0 Speed IVs and a minus nature: ${trFloors.join("; ")}.`,
+    `Trick Room sets use 0 Speed points and a Speed-lowering nature: ${trFloors.join("; ")}.`,
     `Your slowest (best under TR): ${slowest.map((s) => `${s.name} (${s.spe})`).join(", ")}.`,
   ];
   detailParts.push(
@@ -325,11 +325,8 @@ function checkWeatherCombos(mine: MonWithSpecies[], opponents: Species[], out: M
       if (!abusers.length) continue;
       const myFastest = Math.max(...mine.map(({ mon, species }) => monEffectiveSpeed(mon, species)));
       const abuserDoubled = abusers.map((a) => {
-        // max invested, +nature, doubled
-        const max = Math.floor(
-          (Math.floor(((2 * a.baseStats.spe + 31 + 63) * 50) / 100) + 5) * 1.1,
-        );
-        return `${a.name} (~${max * 2} Spe in ${combo.weather})`;
+        // Max Speed investment, doubled by the weather ability.
+        return `${a.name} (~${opponentSpeedProfile(a).max * 2} Spe in ${combo.weather})`;
       });
       out.push({
         severity: "danger",
