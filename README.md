@@ -21,7 +21,7 @@ Champions implementation (`data/mods/champions`):
 ## The workflow
 
 1. **Teams** — build your team directly in the app (pick species, item,
-   ability, nature, EVs and moves — no external tools needed), or import via
+   ability, nature, Stat Points and moves — no external tools needed), or import via
    the standard team-export format (Showdown paste) as a shortcut. Everything
    is stored in your browser (localStorage); export back to text any time.
 2. **Scout** — at team preview, pick your team and type in the opponent's 6
